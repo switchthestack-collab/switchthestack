@@ -1,0 +1,92 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ToolCard from "@/components/ToolCard.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import { getCategories, getCategoryBySlug, getToolsByCategory } from "@/lib/supabase";
+import {
+  getSiteUrl,
+  itemListJsonLd,
+  breadcrumbJsonLd,
+  categoryPageMeta,
+} from "@/lib/seo";
+
+export async function getStaticPaths() {
+  const categories = await getCategories();
+  return categories.map((cat) => ({ params: { slug: cat.slug } }));
+}
+
+const { slug } = Astro.params;
+const category = await getCategoryBySlug(slug);
+
+if (!category) {
+  return Astro.redirect("/tools");
+}
+
+const tools = await getToolsByCategory(category.id);
+
+const { title, description } = categoryPageMeta(category);
+const canonical = getSiteUrl(`/category/${category.slug}`);
+
+const jsonLd = [
+  itemListJsonLd(tools, `Best ${category.name} Software`, canonical),
+  breadcrumbJsonLd([
+    { name: "Home", url: getSiteUrl("/") },
+    { name: "Tools", url: getSiteUrl("/tools") },
+    { name: category.name, url: canonical },
+  ]),
+];
+---
+
+<BaseLayout {title} {description} {canonical} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumb
+      crumbs={[
+        { name: "Tools", href: "/tools" },
+        { name: category.name },
+      ]}
+    />
+
+    <div class="mt-8 mb-10">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">
+        Best {category.name} Software in 2025
+      </h1>
+      <p class="text-gray-500 text-lg">{category.description}</p>
+      <p class="text-sm text-gray-400 mt-2">{tools.length} tools found</p>
+    </div>
+
+    {tools.length > 0 ? (
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {tools.map((tool) => (
+          <ToolCard tool={tool} showCategory={false} />
+        ))}
+      </div>
+    ) : (
+      <div class="text-center py-20 text-gray-400">
+        <p class="text-lg">No tools in this category yet.</p>
+        <a href="/tools" class="mt-4 inline-block text-brand-600 hover:text-brand-700">
+          Browse all tools →
+        </a>
+      </div>
+    )}
+
+    <!-- Internal linking section -->
+    <div class="mt-16 p-8 bg-gray-50 rounded-2xl">
+      <h2 class="text-xl font-semibold text-gray-900 mb-2">
+        Compare {category.name} Tools
+      </h2>
+      <p class="text-gray-500 mb-4">
+        Not sure which {category.name.toLowerCase()} tool is right for you? Check out our side-by-side comparisons.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        {tools.slice(0, 4).map((tool) => (
+          <a
+            href={`/alternatives/${tool.slug}`}
+            class="text-sm bg-white border border-gray-200 text-gray-700 hover:border-brand-200 hover:text-brand-700 px-4 py-2 rounded-lg transition-colors"
+          >
+            {tool.name} alternatives
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

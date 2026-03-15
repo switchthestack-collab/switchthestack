@@ -1,0 +1,139 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ToolCard from "@/components/ToolCard.astro";
+import CategoryCard from "@/components/CategoryCard.astro";
+import SearchBar from "@/components/SearchBar";
+import { getCategories, getFeaturedTools, getTools } from "@/lib/supabase";
+import { websiteJsonLd, getSiteUrl } from "@/lib/seo";
+
+const [categories, featuredTools, allTools] = await Promise.all([
+  getCategories(),
+  getFeaturedTools(),
+  getTools(),
+]);
+
+const jsonLd = websiteJsonLd();
+
+// Slim tool list for Fuse.js search (no large fields)
+const searchTools = allTools.map((t) => ({
+  name: t.name,
+  slug: t.slug,
+  tagline: t.tagline,
+  logo_url: t.logo_url,
+  pricing_type: t.pricing_type,
+  category: t.category ? { name: t.category.name, slug: t.category.slug } : undefined,
+}));
+---
+
+<BaseLayout
+  title="SwitchTheStack — Discover & Compare the Best SaaS Tools"
+  description="Find and compare the best SaaS tools for your business. Browse 50+ products across CRM, Analytics, Marketing, DevTools, and more. Updated 2025."
+  canonical={getSiteUrl("/")}
+  jsonLd={jsonLd}
+>
+  <!-- Hero -->
+  <section class="bg-gradient-to-b from-brand-50 to-white pt-16 pb-20 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 bg-brand-100 text-brand-700 text-sm font-medium px-3 py-1.5 rounded-full mb-6">
+        <span class="w-2 h-2 bg-brand-500 rounded-full"></span>
+        50+ tools · Updated March 2025
+      </div>
+      <h1 class="text-4xl sm:text-5xl font-bold text-gray-900 leading-tight mb-4">
+        Discover the Best SaaS Tools<br class="hidden sm:block" /> for Your Business
+      </h1>
+      <p class="text-lg text-gray-500 mb-10 max-w-2xl mx-auto">
+        Compare pricing, features, and reviews for the top SaaS products. Find the right tool and switch your stack with confidence.
+      </p>
+
+      <!-- Search Island -->
+      <SearchBar client:load tools={searchTools} />
+
+      <p class="mt-4 text-sm text-gray-400">
+        Popular:
+        <a href="/category/crm" class="hover:text-brand-600 underline underline-offset-2 mx-1">CRM</a>
+        <a href="/category/analytics" class="hover:text-brand-600 underline underline-offset-2 mx-1">Analytics</a>
+        <a href="/category/marketing" class="hover:text-brand-600 underline underline-offset-2 mx-1">Marketing</a>
+        <a href="/category/devtools" class="hover:text-brand-600 underline underline-offset-2 mx-1">Dev Tools</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Stats bar -->
+  <section class="border-y border-gray-100 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <dl class="grid grid-cols-3 gap-6 text-center">
+        <div>
+          <dt class="text-sm text-gray-500">SaaS Tools</dt>
+          <dd class="text-2xl font-bold text-gray-900 mt-1">{allTools.length}+</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Categories</dt>
+          <dd class="text-2xl font-bold text-gray-900 mt-1">{categories.length}</dd>
+        </div>
+        <div>
+          <dt class="text-sm text-gray-500">Updated</dt>
+          <dd class="text-2xl font-bold text-gray-900 mt-1">2025</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h2 class="text-2xl font-bold text-gray-900">Browse by Category</h2>
+        <p class="text-gray-500 mt-1">Find tools organized by what they do</p>
+      </div>
+      <a href="/tools" class="text-sm font-medium text-brand-600 hover:text-brand-700 hidden sm:block">
+        View all tools →
+      </a>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {categories.map((category) => (
+        <CategoryCard category={category} />
+      ))}
+    </div>
+  </section>
+
+  <!-- Featured Tools -->
+  {featuredTools.length > 0 && (
+    <section class="bg-gray-50 py-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <h2 class="text-2xl font-bold text-gray-900">Featured Tools</h2>
+            <p class="text-gray-500 mt-1">Hand-picked tools loved by teams worldwide</p>
+          </div>
+          <a href="/tools" class="text-sm font-medium text-brand-600 hover:text-brand-700 hidden sm:block">
+            View all →
+          </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {featuredTools.map((tool) => (
+            <ToolCard tool={tool} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- SEO content block -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="max-w-3xl">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">What is SwitchTheStack?</h2>
+      <p class="text-gray-600 leading-relaxed mb-4">
+        SwitchTheStack is a curated directory of SaaS (Software as a Service) tools designed to help businesses discover, evaluate, and switch to the right software. Whether you're a startup looking for your first CRM, or an enterprise exploring analytics alternatives, we have the data to help you decide.
+      </p>
+      <p class="text-gray-600 leading-relaxed mb-6">
+        Our database covers tools across CRM, analytics, marketing automation, developer tools, HR, finance, customer support, and productivity — with up-to-date pricing, feature comparisons, and curated alternatives.
+      </p>
+      <a href="/tools" class="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-brand-700 transition-colors">
+        Browse All Tools
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

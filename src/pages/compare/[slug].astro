@@ -1,0 +1,188 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import ComparisonTable from "@/components/ComparisonTable.astro";
+import ToolCard from "@/components/ToolCard.astro";
+import { getTools, getToolBySlug, getFeaturesForTools } from "@/lib/supabase";
+import {
+  getSiteUrl,
+  articleJsonLd,
+  breadcrumbJsonLd,
+  comparePageMeta,
+} from "@/lib/seo";
+
+export async function getStaticPaths() {
+  const tools = await getTools();
+  // Generate comparison pages for tools in the same category
+  const paths: { params: { slug: string } }[] = [];
+  const seen = new Set<string>();
+
+  for (const toolA of tools) {
+    for (const toolB of tools) {
+      if (toolA.id === toolB.id) continue;
+      if (toolA.category_id !== toolB.category_id) continue;
+      const key = [toolA.slug, toolB.slug].sort().join("--");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      paths.push({
+        params: { slug: `${toolA.slug}-vs-${toolB.slug}` },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { slug } = Astro.params;
+
+// Parse slug: "tool-a-vs-tool-b"
+const vsIndex = slug.indexOf("-vs-");
+if (vsIndex === -1) return Astro.redirect("/tools");
+
+const slugA = slug.slice(0, vsIndex);
+const slugB = slug.slice(vsIndex + 4);
+
+const [toolA, toolB] = await Promise.all([
+  getToolBySlug(slugA),
+  getToolBySlug(slugB),
+]);
+
+if (!toolA || !toolB) return Astro.redirect("/tools");
+
+const features = await getFeaturesForTools([toolA.id, toolB.id]);
+const featuresA = features.filter((f) => f.tool_id === toolA.id);
+const featuresB = features.filter((f) => f.tool_id === toolB.id);
+
+const { title, description } = comparePageMeta(toolA, toolB);
+const canonical = getSiteUrl(`/compare/${slug}`);
+
+const jsonLd = [
+  articleJsonLd({ title, description, url: canonical }),
+  breadcrumbJsonLd([
+    { name: "Home", url: getSiteUrl("/") },
+    { name: "Compare", url: getSiteUrl("/tools") },
+    { name: `${toolA.name} vs ${toolB.name}`, url: canonical },
+  ]),
+];
+---
+
+<BaseLayout {title} {description} {canonical} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumb
+      crumbs={[
+        { name: "Tools", href: "/tools" },
+        { name: `${toolA.name} vs ${toolB.name}` },
+      ]}
+    />
+
+    <!-- Header -->
+    <div class="mt-8 mb-10">
+      <div class="flex items-center gap-4 mb-4 flex-wrap">
+        <!-- Tool A logo -->
+        <div class="w-12 h-12 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden">
+          {toolA.logo_url ? (
+            <img src={toolA.logo_url} alt={toolA.name} width="40" height="40" class="w-10 h-10 object-contain" />
+          ) : (
+            <span class="text-xl font-bold text-gray-300">{toolA.name.charAt(0)}</span>
+          )}
+        </div>
+        <span class="text-2xl font-bold text-gray-300">vs</span>
+        <!-- Tool B logo -->
+        <div class="w-12 h-12 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden">
+          {toolB.logo_url ? (
+            <img src={toolB.logo_url} alt={toolB.name} width="40" height="40" class="w-10 h-10 object-contain" />
+          ) : (
+            <span class="text-xl font-bold text-gray-300">{toolB.name.charAt(0)}</span>
+          )}
+        </div>
+      </div>
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">
+        {toolA.name} vs {toolB.name}: Full Comparison 2025
+      </h1>
+      <p class="text-gray-500 text-lg">
+        Which is right for your team? Compare pricing, features, and more.
+      </p>
+    </div>
+
+    <!-- Quick verdict cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-12">
+      <div class="bg-brand-50 border border-brand-100 rounded-xl p-6">
+        <h2 class="font-semibold text-brand-900 mb-2">{toolA.name}</h2>
+        <p class="text-sm text-brand-700 mb-3">{toolA.tagline}</p>
+        <a
+          href={`/tools/${toolA.slug}`}
+          class="text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          Learn more →
+        </a>
+      </div>
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-6">
+        <h2 class="font-semibold text-gray-900 mb-2">{toolB.name}</h2>
+        <p class="text-sm text-gray-600 mb-3">{toolB.tagline}</p>
+        <a
+          href={`/tools/${toolB.slug}`}
+          class="text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          Learn more →
+        </a>
+      </div>
+    </div>
+
+    <!-- Comparison table -->
+    <section class="mb-12">
+      <h2 class="text-xl font-semibold text-gray-900 mb-4">
+        {toolA.name} vs {toolB.name}: Feature Comparison
+      </h2>
+      <ComparisonTable
+        toolA={toolA}
+        toolB={toolB}
+        featuresA={featuresA}
+        featuresB={featuresB}
+      />
+    </section>
+
+    <!-- Overview sections -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900 mb-3">About {toolA.name}</h2>
+        <p class="text-gray-600 text-sm leading-relaxed">{toolA.description}</p>
+        <a
+          href={toolA.website_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          Visit {toolA.name} ↗
+        </a>
+      </div>
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900 mb-3">About {toolB.name}</h2>
+        <p class="text-gray-600 text-sm leading-relaxed">{toolB.description}</p>
+        <a
+          href={toolB.website_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 mt-4 text-sm font-medium text-brand-600 hover:text-brand-700"
+        >
+          Visit {toolB.name} ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- See alternatives CTA -->
+    <div class="bg-gray-50 rounded-2xl p-8 text-center">
+      <h2 class="text-xl font-semibold text-gray-900 mb-2">Not what you're looking for?</h2>
+      <p class="text-gray-500 mb-5">
+        Explore more alternatives and find the perfect tool for your stack.
+      </p>
+      <div class="flex gap-3 justify-center flex-wrap">
+        <a href={`/alternatives/${toolA.slug}`} class="bg-white border border-gray-200 text-gray-700 hover:border-brand-200 hover:text-brand-700 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+          {toolA.name} alternatives
+        </a>
+        <a href={`/alternatives/${toolB.slug}`} class="bg-white border border-gray-200 text-gray-700 hover:border-brand-200 hover:text-brand-700 px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">
+          {toolB.name} alternatives
+        </a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

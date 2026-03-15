@@ -1,0 +1,213 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import ToolCard from "@/components/ToolCard.astro";
+import { getTools, getToolBySlug, getToolFeatures, getAlternativesForTool } from "@/lib/supabase";
+import {
+  getSiteUrl,
+  softwareApplicationJsonLd,
+  breadcrumbJsonLd,
+  toolPageMeta,
+} from "@/lib/seo";
+
+export async function getStaticPaths() {
+  const tools = await getTools();
+  return tools.map((tool) => ({ params: { slug: tool.slug } }));
+}
+
+const { slug } = Astro.params;
+const tool = await getToolBySlug(slug);
+
+if (!tool) {
+  return Astro.redirect("/tools");
+}
+
+const [features, alternatives] = await Promise.all([
+  getToolFeatures(tool.id),
+  getAlternativesForTool(tool.id),
+]);
+
+const { title, description } = toolPageMeta(tool);
+const canonical = getSiteUrl(`/tools/${tool.slug}`);
+
+const jsonLd = [
+  softwareApplicationJsonLd(tool),
+  breadcrumbJsonLd([
+    { name: "Home", url: getSiteUrl("/") },
+    { name: "Tools", url: getSiteUrl("/tools") },
+    ...(tool.category
+      ? [{ name: tool.category.name, url: getSiteUrl(`/category/${tool.category.slug}`) }]
+      : []),
+    { name: tool.name, url: canonical },
+  ]),
+];
+
+const pricingLabel = (type: string, price: number | null) => {
+  if (type === "free") return { label: "Free forever", color: "text-green-700 bg-green-50" };
+  if (type === "freemium") return { label: "Free plan available", color: "text-blue-700 bg-blue-50" };
+  if (type === "contact") return { label: "Contact for pricing", color: "text-purple-700 bg-purple-50" };
+  if (price) return { label: `From $${price}/month`, color: "text-gray-700 bg-gray-50" };
+  return { label: "Paid", color: "text-gray-700 bg-gray-50" };
+};
+
+const pricing = pricingLabel(tool.pricing_type, tool.starting_price_usd);
+---
+
+<BaseLayout {title} {description} {canonical} jsonLd={jsonLd}>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <Breadcrumb
+      crumbs={[
+        { name: "Tools", href: "/tools" },
+        ...(tool.category
+          ? [{ name: tool.category.name, href: `/category/${tool.category.slug}` }]
+          : []),
+        { name: tool.name },
+      ]}
+    />
+
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-12">
+      <!-- Main content -->
+      <div class="lg:col-span-2">
+        <!-- Tool header -->
+        <div class="flex items-start gap-5 mb-8">
+          <div class="w-16 h-16 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
+            {tool.logo_url ? (
+              <img
+                src={tool.logo_url}
+                alt={`${tool.name} logo`}
+                width="52"
+                height="52"
+                class="w-13 h-13 object-contain"
+              />
+            ) : (
+              <span class="text-3xl font-bold text-gray-300">{tool.name.charAt(0)}</span>
+            )}
+          </div>
+          <div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <h1 class="text-3xl font-bold text-gray-900">{tool.name}</h1>
+              {tool.is_featured && (
+                <span class="text-xs bg-amber-50 text-amber-700 border border-amber-100 px-2.5 py-1 rounded-full font-medium">
+                  Featured
+                </span>
+              )}
+            </div>
+            <p class="text-lg text-gray-500 mt-1">{tool.tagline}</p>
+            <div class="flex items-center gap-3 mt-3 flex-wrap">
+              {tool.category && (
+                <a
+                  href={`/category/${tool.category.slug}`}
+                  class="text-sm text-brand-600 hover:text-brand-700 font-medium"
+                >
+                  {tool.category.name}
+                </a>
+              )}
+              <span class={`text-sm font-medium px-3 py-1 rounded-full ${pricing.color}`}>
+                {pricing.label}
+              </span>
+              {tool.founded_year && (
+                <span class="text-sm text-gray-400">Founded {tool.founded_year}</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="prose prose-gray max-w-none mb-10">
+          <h2 class="text-xl font-semibold text-gray-900 mb-3">About {tool.name}</h2>
+          <p class="text-gray-600 leading-relaxed">{tool.description}</p>
+        </div>
+
+        <!-- Features -->
+        {features.length > 0 && (
+          <div class="mb-10">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">Features</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {features.map((feature) => (
+                <div class="flex items-center gap-3 p-3 rounded-lg bg-gray-50">
+                  {feature.has_feature ? (
+                    <svg class="w-5 h-5 text-green-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                  ) : (
+                    <svg class="w-5 h-5 text-red-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  )}
+                  <span class="text-sm text-gray-700">{feature.feature_name}</span>
+                  {feature.notes && (
+                    <span class="text-xs text-gray-400 ml-auto">{feature.notes}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <!-- Visit CTA -->
+        <a
+          href={tool.website_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-brand-700 transition-colors"
+        >
+          Visit {tool.name}
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-8">
+        <!-- Quick info -->
+        <div class="bg-gray-50 rounded-xl p-6">
+          <h3 class="font-semibold text-gray-900 mb-4">Quick Info</h3>
+          <dl class="space-y-3">
+            <div class="flex justify-between text-sm">
+              <dt class="text-gray-500">Pricing</dt>
+              <dd class="font-medium text-gray-900 capitalize">{tool.pricing_type}</dd>
+            </div>
+            {tool.starting_price_usd && (
+              <div class="flex justify-between text-sm">
+                <dt class="text-gray-500">Starting at</dt>
+                <dd class="font-medium text-gray-900">${tool.starting_price_usd}/mo</dd>
+              </div>
+            )}
+            {tool.founded_year && (
+              <div class="flex justify-between text-sm">
+                <dt class="text-gray-500">Founded</dt>
+                <dd class="font-medium text-gray-900">{tool.founded_year}</dd>
+              </div>
+            )}
+            {tool.category && (
+              <div class="flex justify-between text-sm">
+                <dt class="text-gray-500">Category</dt>
+                <dd class="font-medium text-brand-600">
+                  <a href={`/category/${tool.category.slug}`}>{tool.category.name}</a>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+
+        <!-- Alternatives sidebar -->
+        {alternatives.length > 0 && (
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-semibold text-gray-900">Alternatives to {tool.name}</h3>
+              <a href={`/alternatives/${tool.slug}`} class="text-xs text-brand-600 hover:text-brand-700">
+                See all →
+              </a>
+            </div>
+            <div class="space-y-3">
+              {alternatives.slice(0, 4).map((alt) => (
+                <ToolCard tool={alt} showCategory={false} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,155 @@
+---
+import type { SEOProps } from "@/lib/types";
+import "@/styles/global.css";
+
+interface Props extends SEOProps {}
+
+const {
+  title,
+  description,
+  canonical,
+  ogImage = "/og-default.png",
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const jsonLdArray = jsonLd
+  ? Array.isArray(jsonLd)
+    ? jsonLd
+    : [jsonLd]
+  : [];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!-- Primary SEO -->
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex,nofollow" />}
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:site_name" content="SwitchTheStack" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- JSON-LD Structured Data -->
+    {
+      jsonLdArray.map((schema) => (
+        <script
+          type="application/ld+json"
+          set:html={JSON.stringify(schema)}
+        />
+      ))
+    }
+
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body class="bg-white text-gray-900 font-sans antialiased">
+    <!-- Header -->
+    <header class="border-b border-gray-100 bg-white sticky top-0 z-50">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          <a href="/" class="flex items-center gap-2 font-bold text-xl text-brand-700">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="28" height="28" rx="6" fill="#0284c7"/>
+              <path d="M7 10h14M7 14h10M7 18h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            SwitchTheStack
+          </a>
+          <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
+            <a href="/tools" class="hover:text-brand-600 transition-colors">Browse Tools</a>
+            <a href="/category/crm" class="hover:text-brand-600 transition-colors">Categories</a>
+            <a href="/tools" class="bg-brand-600 text-white px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors">
+              Find Tools
+            </a>
+          </nav>
+          <!-- Mobile menu button -->
+          <button class="md:hidden p-2 text-gray-600" aria-label="Menu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12h18M3 6h18M3 18h18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main -->
+    <main>
+      <slot />
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 mt-24">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
+          <div>
+            <a href="/" class="text-white font-bold text-lg flex items-center gap-2 mb-3">
+              <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+                <rect width="28" height="28" rx="6" fill="#0284c7"/>
+                <path d="M7 10h14M7 14h10M7 18h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              SwitchTheStack
+            </a>
+            <p class="text-sm">The best SaaS directory for discovering and comparing business tools.</p>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold mb-3 text-sm">Categories</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="/category/crm" class="hover:text-white transition-colors">CRM</a></li>
+              <li><a href="/category/analytics" class="hover:text-white transition-colors">Analytics</a></li>
+              <li><a href="/category/marketing" class="hover:text-white transition-colors">Marketing</a></li>
+              <li><a href="/category/devtools" class="hover:text-white transition-colors">Dev Tools</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold mb-3 text-sm">Popular Comparisons</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="/compare/hubspot-vs-salesforce" class="hover:text-white transition-colors">HubSpot vs Salesforce</a></li>
+              <li><a href="/compare/notion-vs-confluence" class="hover:text-white transition-colors">Notion vs Confluence</a></li>
+              <li><a href="/compare/slack-vs-teams" class="hover:text-white transition-colors">Slack vs Teams</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold mb-3 text-sm">Popular Alternatives</h3>
+            <ul class="space-y-2 text-sm">
+              <li><a href="/alternatives/salesforce" class="hover:text-white transition-colors">Salesforce alternatives</a></li>
+              <li><a href="/alternatives/hubspot" class="hover:text-white transition-colors">HubSpot alternatives</a></li>
+              <li><a href="/alternatives/notion" class="hover:text-white transition-colors">Notion alternatives</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="border-t border-gray-800 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">
+          <p>&copy; {new Date().getFullYear()} SwitchTheStack. All rights reserved.</p>
+          <div class="flex gap-6">
+            <a href="/sitemap-index.xml" class="hover:text-white transition-colors">Sitemap</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

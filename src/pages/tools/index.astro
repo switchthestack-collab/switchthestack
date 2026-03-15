@@ -1,0 +1,50 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ToolCard from "@/components/ToolCard.astro";
+import { getTools, getCategories } from "@/lib/supabase";
+import { getSiteUrl, itemListJsonLd } from "@/lib/seo";
+
+const [tools, categories] = await Promise.all([getTools(), getCategories()]);
+
+const jsonLd = itemListJsonLd(tools, "All SaaS Tools — SwitchTheStack", getSiteUrl("/tools"));
+---
+
+<BaseLayout
+  title="Browse All SaaS Tools 2025 — SwitchTheStack"
+  description={`Explore ${tools.length}+ SaaS tools across ${categories.length} categories. Compare pricing, features, and find the best software for your business.`}
+  canonical={getSiteUrl("/tools")}
+  jsonLd={jsonLd}
+>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <!-- Header -->
+    <div class="mb-10">
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">All SaaS Tools</h1>
+      <p class="text-gray-500">{tools.length} tools across {categories.length} categories</p>
+    </div>
+
+    <!-- Category filter -->
+    <div class="flex gap-2 flex-wrap mb-8">
+      <a
+        href="/tools"
+        class="px-4 py-2 rounded-full text-sm font-medium bg-brand-600 text-white"
+      >
+        All
+      </a>
+      {categories.map((cat) => (
+        <a
+          href={`/category/${cat.slug}`}
+          class="px-4 py-2 rounded-full text-sm font-medium bg-gray-100 text-gray-600 hover:bg-brand-50 hover:text-brand-700 transition-colors"
+        >
+          {cat.name}
+        </a>
+      ))}
+    </div>
+
+    <!-- Tools grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      {tools.map((tool) => (
+        <ToolCard tool={tool} />
+      ))}
+    </div>
+  </div>
+</BaseLayout>

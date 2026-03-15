@@ -1,0 +1,115 @@
+---
+import type { Tool, ToolFeature } from "@/lib/types";
+
+interface Props {
+  toolA: Tool;
+  toolB: Tool;
+  featuresA: ToolFeature[];
+  featuresB: ToolFeature[];
+}
+
+const { toolA, toolB, featuresA, featuresB } = Astro.props;
+
+// Build unified feature list
+const allFeatureNames = [
+  ...new Set([
+    ...featuresA.map((f) => f.feature_name),
+    ...featuresB.map((f) => f.feature_name),
+  ]),
+].sort();
+
+const featureMapA = new Map(featuresA.map((f) => [f.feature_name, f]));
+const featureMapB = new Map(featuresB.map((f) => [f.feature_name, f]));
+
+const pricingLabel = (tool: Tool) => {
+  if (tool.pricing_type === "free") return "Free";
+  if (tool.pricing_type === "freemium") return "Freemium";
+  if (tool.pricing_type === "contact") return "Contact Sales";
+  if (tool.starting_price_usd) return `From $${tool.starting_price_usd}/mo`;
+  return "Paid";
+};
+---
+
+<div class="overflow-x-auto rounded-xl border border-gray-100">
+  <table class="w-full text-sm">
+    <thead>
+      <tr class="bg-gray-50">
+        <th class="text-left px-6 py-4 font-semibold text-gray-600 w-1/3">Feature</th>
+        <th class="text-center px-6 py-4 font-semibold text-gray-900 w-1/3">
+          <a href={`/tools/${toolA.slug}`} class="hover:text-brand-600 transition-colors">
+            {toolA.name}
+          </a>
+        </th>
+        <th class="text-center px-6 py-4 font-semibold text-gray-900 w-1/3">
+          <a href={`/tools/${toolB.slug}`} class="hover:text-brand-600 transition-colors">
+            {toolB.name}
+          </a>
+        </th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-50">
+      <!-- Pricing row -->
+      <tr class="bg-blue-50/30">
+        <td class="px-6 py-3 font-medium text-gray-700">Pricing</td>
+        <td class="px-6 py-3 text-center font-medium text-gray-900">{pricingLabel(toolA)}</td>
+        <td class="px-6 py-3 text-center font-medium text-gray-900">{pricingLabel(toolB)}</td>
+      </tr>
+      <!-- Founded row -->
+      {(toolA.founded_year || toolB.founded_year) && (
+        <tr>
+          <td class="px-6 py-3 font-medium text-gray-700">Founded</td>
+          <td class="px-6 py-3 text-center text-gray-600">{toolA.founded_year ?? "—"}</td>
+          <td class="px-6 py-3 text-center text-gray-600">{toolB.founded_year ?? "—"}</td>
+        </tr>
+      )}
+      <!-- Dynamic feature rows -->
+      {allFeatureNames.map((feature) => {
+        const fA = featureMapA.get(feature);
+        const fB = featureMapB.get(feature);
+        return (
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-6 py-3 text-gray-700">{feature}</td>
+            <td class="px-6 py-3 text-center">
+              {fA ? (
+                fA.has_feature ? (
+                  <span class="text-green-600" title={fA.notes ?? ""}>
+                    <svg class="w-5 h-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                ) : (
+                  <span class="text-red-400">
+                    <svg class="w-5 h-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </span>
+                )
+              ) : (
+                <span class="text-gray-300">—</span>
+              )}
+            </td>
+            <td class="px-6 py-3 text-center">
+              {fB ? (
+                fB.has_feature ? (
+                  <span class="text-green-600" title={fB.notes ?? ""}>
+                    <svg class="w-5 h-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </span>
+                ) : (
+                  <span class="text-red-400">
+                    <svg class="w-5 h-5 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </span>
+                )
+              ) : (
+                <span class="text-gray-300">—</span>
+              )}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
